@@ -18,7 +18,10 @@
 # Image contract: REST 8080, gRPC 9090 (legacy), metrics 9464, state
 # VOLUME /var/lib/nexus (iroh key persistence), config
 # /etc/nexus/node.json, NEXUS_LOGS_URL + NEXUS_METRICS_OTLP_URL read
-# by the binary.
+# by the binary. Docker mode runs on the BUILT-IN bridge (the
+# default `docker run` network): host services are reached through
+# the bridge gateway (172.17.0.1 by default), not a user-defined
+# DNS network.
 { config, lib, pkgs, ... }:
 
 let
@@ -116,7 +119,8 @@ in
       default = null;
       description =
         "OTLP/HTTP URL for log ingest (VictoriaLogs, "
-        + "(e.g. http://victorialogs:9428/insert/opentelemetry/v1/logs). "
+        + "(e.g. http://172.17.0.1:9428/insert/opentelemetry/v1/logs — "
+        + "the built-in docker bridge gateway reaches host services). "
         + "Null = disabled.";
     };
 
@@ -125,8 +129,9 @@ in
       default = null;
       description =
         "OTLP/HTTP push URL for metrics — VictoriaMetrics "
-        + "(e.g. http://vm:8428/opentelemetry/v1/metrics). Null = "
-        + "disabled; the pull endpoint (metricsPort) is independent "
+        + "(e.g. http://172.17.0.1:8428/opentelemetry/v1/metrics — "
+        + "the built-in docker bridge gateway reaches host services). "
+        + "Null = disabled; the pull endpoint (metricsPort) is independent "
         + "of this. Push is how nodes appear in Grafana on first boot.";
     };
 
@@ -203,6 +208,7 @@ in
           "${pkgs.docker}/bin/docker"
           "run"
           "--rm"
+          "--network bridge"
           "--name nexus-node"
           "-v /etc/nexus/node.json:/etc/nexus/node.json:ro"
           "-v /var/lib/nexus:/var/lib/nexus"

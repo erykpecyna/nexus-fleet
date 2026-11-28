@@ -59,13 +59,18 @@
     # shipped such a slice; health's joined=false was the only
     # symptom). Extract with: scripts/seed-from-ticket.sh <TICKET>.
     seed = "ee321274ca781441f4242973aa4c19d2b8fdf3cfa1c378dd4799231023db83b4";
-    # Log shipping to VictoriaLogs (OTLP ingest) — docker DNS name
-    # on the .213 nexus-net network (Unraid custom networks cannot
-    # reach the host's own IP; see node1.nix for the live lesson).
-    logsUrl = "http://victorialogs:9428/insert/opentelemetry/v1/logs";
-    # Metrics push (VictoriaMetrics OTLP ingest) — same nexus-net
-    # DNS rationale; the node appears in Grafana on its first push.
-    metricsOtlpUrl = "http://victoria-metrics:8428/opentelemetry/v1/metrics";
+    # Bridge-only deployment (same host as node-1): no br0 LAN IP and
+    # no user-defined telemetry network — node-2 gets the second
+    # distinct host port pair.
+    restPort = 28080;
+    metricsPort = 29464;
+    # Log shipping to VictoriaLogs (OTLP ingest) on the docker host.
+    # The built-in bridge's gateway (172.17.0.1) is the host itself;
+    # no docker-DNS name or nexus-net attachment is needed.
+    logsUrl = "http://172.17.0.1:9428/insert/opentelemetry/v1/logs";
+    # Metrics push (VictoriaMetrics OTLP ingest) — same bridge-gateway
+    # rationale; the node appears in Grafana on its first push.
+    metricsOtlpUrl = "http://172.17.0.1:8428/opentelemetry/v1/metrics";
     # Mgmt tunnel from day one (same as node-1): operator SSH over
     # the iroh overlay, zero inbound ports. Per-node token; SAME
     # operator authorized_keys (one key, many targets). HOST-LOCAL

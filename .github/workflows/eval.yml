@@ -14,10 +14,11 @@
 # (modules/nexus-node-fleet.nix) — option renames fail loudly here.
 #
 # Structure (since node-2, roadmap 2.5): per-node gates run as a
-# matrix — every node gets the SAME six eval gates (a new node =
-# one nodes/<n>.nix + one flake registration + one matrix entry).
-# The fleet-topology job asserts invariants that span MORE than
-# one node (exactly one standalone anchor; joiners must seed).
+# matrix — every node gets the SAME six per-node eval gates (a new
+# node = one nodes/<n>.nix + one flake registration + one matrix
+# entry). The fleet-topology job asserts invariants that span MORE
+# than one node (exactly one standalone anchor; joiners must seed;
+# bridge-only host ports stay collision-free).
 name: eval
 on:
   push:
@@ -68,10 +69,15 @@ jobs:
         run: |
           actual=$(nix eval --raw .#nixosConfigurations.${{ matrix.node }}.config.services.nexus-node.transport)
           [ "$actual" = "iroh" ] || { echo "::error::transport = $actual, expected iroh"; exit 1; }
-      - name: Gate 5 — firewall [22, 8080, 9464]
+      - name: Gate 5 — firewall follows the node's host port pair
+        # Bridge-only deployment: every node publishes REST + metrics
+        # on its own host ports, so the firewall is derived from the
+        # module options rather than pinned to one global pair.
         run: |
+          rest=$(nix eval --raw --apply toString .#nixosConfigurations.${{ matrix.node }}.config.services.nexus-node.restPort)
+          metrics=$(nix eval --raw --apply toString .#nixosConfigurations.${{ matrix.node }}.config.services.nexus-node.metricsPort)
           actual=$(nix eval --json .#nixosConfigurations.${{ matrix.node }}.config.networking.firewall.allowedTCPPorts)
-          expected='[22,8080,9464]'
+          expected=$(printf '[22,%s,%s]' "$rest" "$metrics")
           [ "$actual" = "$expected" ] || { echo "::error::allowedTCPPorts = $actual, expected $expected"; exit 1; }
           echo "firewall: $actual"
       - name: Gate 6 — mgmt option surface (mirror parity tripwire)
@@ -102,6 +108,17 @@ jobs:
           [ "$node1_seed" = "null" ] || { echo "::error::node1.seed = $node1_seed — the anchor must stay standalone (seed=null)"; exit 1; }
           [ "$node2_seed" != "null" ] || { echo "::error::node2.seed is null — node-2 must join node-1"; exit 1; }
           echo "topology: node1=anchor node2=joiner"
+      - name: Gate 8 — bridge-only host ports are unique
+        # Bridge-only nodes share the host's port namespace: two nodes
+        # with the same REST or metrics mapping cannot both run there.
+        run: |
+          node1_rest=$(nix eval --raw --apply toString .#nixosConfigurations.node1.config.services.nexus-node.restPort)
+          node1_metrics=$(nix eval --raw --apply toString .#nixosConfigurations.node1.config.services.nexus-node.metricsPort)
+          node2_rest=$(nix eval --raw --apply toString .#nixosConfigurations.node2.config.services.nexus-node.restPort)
+          node2_metrics=$(nix eval --raw --apply toString .#nixosConfigurations.node2.config.services.nexus-node.metricsPort)
+          unique=$(printf '%s\n' "$node1_rest" "$node1_metrics" "$node2_rest" "$node2_metrics" | sort -u | wc -l)
+          [ "$unique" -eq 4 ] || { echo "::error::host port collision — REST and metrics ports across nodes must all differ (node1=${node1_rest}/${node1_metrics}, node2=${node2_rest}/${node2_metrics})"; exit 1; }
+          echo "host ports: node1=${node1_rest}/${node1_metrics} node2=${node2_rest}/${node2_metrics}"
       - name: Fleet inventory (audit echo)
         # What each node TRACKS (channel refs since 2.4c — the
         # files no longer change per release). What actually RUNS is

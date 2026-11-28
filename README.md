@@ -17,14 +17,15 @@ credentials, ever.
 - `flake.nix` — pins nixpkgs (matching the nexus repo's pin) +
   nixos-generators; NO nexus input
 - `modules/nexus-node-fleet.nix` — MIRROR of the nexus NixOS module,
-  docker mode only (prebuilt-image `docker run` service; option
-  names must stay in sync with the canonical module in the nexus
-  repo — it is the source of truth)
+  docker mode only (prebuilt-image `docker run --network bridge`
+  service; option names must stay in sync with the canonical module
+  in the nexus repo — it is the source of truth)
 - `archetypes/generic-x86_64.nix` — standard node: nexus-node
   docker service, sshd (key-only), update-trust pubkey at
   `/etc/nexus/update-trust.pub`
 - `nodes/*.nix` — one file per node: hostname, id, lat/lng, seed,
-  image tag (channel or version pin)
+  image tag (channel or version pin), and its distinct published
+  host REST/metrics port pair
 - `keys/update-trust.pub` — minisign trust anchor
 
 ## Provisioning a new node
@@ -36,7 +37,10 @@ credentials, ever.
    Set the image: `containerImage =
    "ghcr.io/erykpecyna/nexus-node:stable"` (a canary node would
    track `:canary`; an explicit `:X.Y.Z` pin also passes the eval
-   gate).
+   gate). Set a host REST/metrics port pair not used by another
+   node on the same docker host (bridge-only deployments share the
+   host port namespace; the fleet-topology eval gate rejects
+   collisions).
 2. Add the node to `flake.nix` (a `nixosConfigurations.<name>` entry
    plus a `packages.<system>.<name>-qcow2` following the node1
    pattern).
