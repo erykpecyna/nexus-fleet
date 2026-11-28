@@ -21,7 +21,9 @@
 # by the binary. Docker mode runs on the BUILT-IN bridge (the
 # default `docker run` network): host services are reached through
 # the bridge gateway (172.17.0.1 by default), not a user-defined
-# DNS network.
+# DNS network. The Unraid Compose deployment additionally attaches
+# br0 so each node has its own LAN IP; the built-in bridge stays
+# attached for telemetry.
 { config, lib, pkgs, ... }:
 
 let

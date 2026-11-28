@@ -24,8 +24,7 @@ credentials, ever.
   docker service, sshd (key-only), update-trust pubkey at
   `/etc/nexus/update-trust.pub`
 - `nodes/*.nix` — one file per node: hostname, id, lat/lng, seed,
-  image tag (channel or version pin), and its distinct published
-  host REST/metrics port pair
+  image tag (channel or version pin), and telemetry endpoints
 - `keys/update-trust.pub` — minisign trust anchor
 
 ## Provisioning a new node
@@ -37,10 +36,10 @@ credentials, ever.
    Set the image: `containerImage =
    "ghcr.io/erykpecyna/nexus-node:stable"` (a canary node would
    track `:canary`; an explicit `:X.Y.Z` pin also passes the eval
-   gate). Set a host REST/metrics port pair not used by another
-   node on the same docker host (bridge-only deployments share the
-   host port namespace; the fleet-topology eval gate rejects
-   collisions).
+   gate). On the Unraid hosts, deploy with the nexus repo's br0
+   Compose override: the node gets its own LAN IP for direct access,
+   while the built-in bridge remains attached for telemetry to
+   `172.17.0.1`.
 2. Add the node to `flake.nix` (a `nixosConfigurations.<name>` entry
    plus a `packages.<system>.<name>-qcow2` following the node1
    pattern).

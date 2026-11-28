@@ -25,11 +25,9 @@
     # TODO(operator): real geographic location of the VM host.
     latitude = null;
     longitude = null;
-    # Bridge-only deployment: no br0 LAN IP and no user-defined
-    # telemetry network — REST/metrics are published on distinct host
-    # ports (node-1 takes the canonical 18080/19464 pair).
-    restPort = 18080;
-    metricsPort = 19464;
+    # Deployment networking: br0 gives this node its OWN LAN IP and
+    # direct REST/metrics/staff access; the built-in bridge remains
+    # attached for telemetry to the host at 172.17.0.1.
     # Log shipping to VictoriaLogs (OTLP ingest) on the docker host.
     # The built-in bridge's gateway (172.17.0.1) is the host itself,
     # so no docker-DNS name or nexus-net attachment is needed.

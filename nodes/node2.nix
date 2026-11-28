@@ -59,11 +59,9 @@
     # shipped such a slice; health's joined=false was the only
     # symptom). Extract with: scripts/seed-from-ticket.sh <TICKET>.
     seed = "ee321274ca781441f4242973aa4c19d2b8fdf3cfa1c378dd4799231023db83b4";
-    # Bridge-only deployment (same host as node-1): no br0 LAN IP and
-    # no user-defined telemetry network — node-2 gets the second
-    # distinct host port pair.
-    restPort = 28080;
-    metricsPort = 29464;
+    # Deployment networking: br0 gives this node its OWN LAN IP and
+    # direct REST/metrics/staff access; the built-in bridge remains
+    # attached for telemetry to the host at 172.17.0.1.
     # Log shipping to VictoriaLogs (OTLP ingest) on the docker host.
     # The built-in bridge's gateway (172.17.0.1) is the host itself;
     # no docker-DNS name or nexus-net attachment is needed.
